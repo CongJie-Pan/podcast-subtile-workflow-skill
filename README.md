@@ -61,7 +61,7 @@ podcast-subtitle-workflow/
 - **`ffmpeg`** (recommended: automatically compresses audio > 30 MB into a single 32k 16kHz mono MP3 for fast upload without splitting)
 
 ### 1. Configure API Keys Once (No Repo Clone Required)
-Create **`~/.podcast-subtitle/.env`** on your computer (or place a `.env` file in your episode folder) with:
+Create **`~/.podcast-subtitle/.env`** on your computer (`C:\Users\<YourUsername>\.podcast-subtitle\.env` on Windows, works from any folder), or put `.env` in your episode folder **and run the script from that folder**:
 ```env
 DEEPGRAM_API_KEY=your_deepgram_api_key_here
 OPENROUTER_API_KEY=sk-or-v1-your_openrouter_api_key_here

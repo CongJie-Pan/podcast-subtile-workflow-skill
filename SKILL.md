@@ -53,7 +53,7 @@ Identify which stage the user is requesting and jump directly to it:
 ### Zero-Venv Setup & API Keys (User-Friendly)
 1. **API Keys (`.env` file):**
    Do **not** just tell non-technical users `~/.podcast-subtitle/.env` without explaining the real path. Offer the simplest option first:
-   - **Option A (Simplest):** Put a `.env` file directly in the same folder as your podcast audio files (or run the script from that folder).
+   - **Option A (Per-folder):** Put a `.env` file in your episode folder **and run the script from that folder** (reads `./.env`).
    - **Option B (Global, set once):** Create `.env` at:
      - **Windows:** `C:\Users\<YourUsername>\.podcast-subtitle\.env`
      - **macOS / Linux:** `/Users/<YourUsername>/.podcast-subtitle/.env`
