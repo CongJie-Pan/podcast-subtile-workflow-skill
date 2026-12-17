@@ -99,13 +99,15 @@ When given `*_term_review.json` and `EPxx_GLOSSARY.json` (plus optional full `*_
 
 ## Stage 4: Multilingual Localization
 
-**Read [references/translation_guide.md](./references/translation_guide.md)** before translating or localizing.
+> **Recommended Tool:** **Google Gemini** is recommended for Stage 4 subtitle translation & localization (handles 1,200+ block `.srt` files cleanly with strong `zh-TW` / `zh-CN` naturalness and strict timestamp preservation).
+
+**Read [references/translation_guide.md](./references/translation_guide.md)** for the full style rules, vocabulary mapping, and ready-to-use Gemini prompts.
 
 ### Stage 4a: Translate to Traditional Chinese (`zh-TW`)
 - Input: Final English SRT (`*_reviewed.srt` / `*_english.srt`).
 - Output: `*_zh-TW.srt` (Taiwanese Mandarin).
 - For long episodes (> 400 blocks), split into sequential chunks (e.g., ~300 blocks per chunk) so every block is translated without truncation, then merge and verify block count & timestamps.
-- Requirements: natural Taiwanese phrasing, cross-line semantic continuity, accurate technical terms (proper nouns/names stay in English), faithful yet engaging/witty conversational tone, 100% preserved block indices and timestamps.
+- Requirements: natural Taiwanese phrasing, cross-line semantic continuity (never break meaning across subtitle cuts), faithful yet engaging/witty conversational tone without losing technical accuracy, proper nouns/names kept in English, and 100% preserved block indices and timestamps.
 
 ### Stage 4b: Localize to Simplified Chinese (`zh-CN`)
 - Input: `*_zh-TW.srt`.

@@ -1,5 +1,29 @@
 # Stage 4: Subtitle Translation & Localization Guide
 
+> **Recommended Tool: Google Gemini**
+> For full-length podcast `.srt` files (1,000+ subtitle blocks), **Google Gemini** is recommended for both `zh-TW` translation and `zh-CN` localization—it preserves SRT numbering/timestamps reliably and produces natural, idiomatic Taiwanese and Mainland phrasing.
+
+## Ready-to-Use Prompts (for Gemini)
+
+### Prompt 4a: English SRT → Traditional Chinese (`zh-TW`)
+Attach the final English `.srt` file (e.g., `*_reviewed.srt` / `*_english.srt`) and send:
+
+```text
+請你幫我將此翻譯為繁體中文，符合台灣觀眾的用語習慣，並且字句間需要連貫，不要因為字幕將意思拆散，做到信、達、雅。
+有些地方可以適度保留或加入一點幽默感與輕鬆有趣感，不要那麼嚴肅，但仍要保持字幕表達的信達雅與科技專業度。
+請完整保留原始字幕編號與時間軸，並輸出完整的 .srt 檔案。
+```
+
+### Prompt 4b: Traditional Chinese (`zh-TW`) → Simplified Chinese (`zh-CN`)
+Attach the completed `*_zh-TW.srt` file and send:
+
+```text
+請幫我將此轉為簡體中文，並符合中國大陸觀眾的科技與日常用語習慣（不只是字體轉換，也要做好在地化詞彙調整）。
+專有名詞（人名、機構、工具）維持英文原文，引號統一改為「“”」，請完整保留原始編號與時間軸並輸出完整的 .srt 檔案。
+```
+
+---
+
 ## Stage 4a: English → Traditional Chinese (Taiwan, `*_zh-TW.srt`)
 
 ### Style & Quality Principles
