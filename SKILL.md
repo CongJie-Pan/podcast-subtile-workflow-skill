@@ -58,13 +58,13 @@ If running locally using the bundled scripts in `./scripts/`:
    ```powershell
    python audio_transcribe_pipeline.py
    ```
-3. Choose `[1] Deepgram 官方 API: Nova-3` (pre-recorded `/v1/listen`, up to 2 GB single-file upload without chunking, `diarize=true`, `smart_format=true`, `punctuate=true`, and automatic `keyterm` boosting from `EPxx_GLOSSARY.json`).
+4. Choose `[1] Deepgram Nova-3 (Official API)` (pre-recorded `/v1/listen`, up to 2 GB single-file upload without chunking, `diarize=true`, `smart_format=true`, `punctuate=true`, and automatic `keyterm` boosting from `EPxx_GLOSSARY.json`).
    - Files > 30 MB are automatically compressed via `ffmpeg` to a single 32k / 16kHz mono MP3 for faster upload.
-4. The pipeline automatically enforces the **40/60/80 & Readability Spec**:
+5. The pipeline automatically enforces the **40/60/80 & Readability Spec**:
    - No `[Speaker]` prefix tags; force block split on speaker switch.
    - Compound phrases/proper nouns never split across lines or blocks.
    - Max 40 chars/line, max 80 chars/block, CPS ≤ 17.0, min duration 1.8s, 500ms end padding.
-5. Output: `*_processed.srt`.
+6. Output: `*_processed.srt`.
 
 ---
 
@@ -74,7 +74,7 @@ If running locally using the bundled scripts in `./scripts/`:
 
 ### 3a. Export Review List (Local Script)
 1. Run [scripts/post_processing_srt.py](./scripts/post_processing_srt.py) on `*_processed.srt`.
-2. Select Mode `[3] 術語驗證` → load `EPxx_GLOSSARY.json` → choose `[1] 匯出審核清單`.
+2. Select Mode `[3] Terminology Check` → load `EPxx_GLOSSARY.json` → choose `[1] Export review list`.
 3. RapidFuzz (70%–97% similarity) + OpenRouter (`google/gemini-3.8-flash`) generates:
    - `*_term_review.json` (includes `context_prev`, `original`, `context_next`, `suggested`, `apply`, `final_text`, `note`)
    - `*_term_review.md` (human-readable preview)
@@ -92,7 +92,7 @@ When given `*_term_review.json` and `EPxx_GLOSSARY.json` (plus optional full `*_
 
 ### 3c. Apply Approved Edits (Local Script)
 1. Save the audited JSON over `*_term_review.json`.
-2. Run `python post_processing_srt.py` on the same `*_processed.srt` → select Mode `[4] 套用術語審核清單`.
+2. Run `python post_processing_srt.py` on the same `*_processed.srt` → select Mode `[4] Apply Terminology Review JSON`.
 3. Verify the preview and confirm `Y` to write `*_reviewed.srt` (final English subtitle, e.g., `*_english.srt`).
 
 ---

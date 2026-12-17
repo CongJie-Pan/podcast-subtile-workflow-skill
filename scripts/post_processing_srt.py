@@ -26,7 +26,7 @@ def load_glossary(json_path: str) -> tuple[dict, list]:
 
 
 def clean_input_path(raw: str) -> str:
-    """清理拖曳至 PowerShell / 終端機時自動帶入的 `& ` 與前後引號。"""
+    """Strip PowerShell drag-and-drop '& ' prefix and surrounding quotes."""
     path = raw.strip()
     if path.startswith("& "):
         path = path[2:].strip()
@@ -34,29 +34,29 @@ def clean_input_path(raw: str) -> str:
 
 
 def prompt_glossary_file() -> str:
-    """提示使用者輸入 Glossary JSON 路徑，並驗證格式。"""
+    """Prompt for and validate a Glossary JSON file."""
     while True:
-        path = clean_input_path(input("  Glossary JSON 路徑："))
+        path = clean_input_path(input("Glossary JSON path: "))
         if not path:
-            print("  ⚠  路徑不可為空，請重新輸入。")
+            print("  [!] Path cannot be empty.")
             continue
         if not os.path.isfile(path):
-            print(f"  ⚠  找不到檔案：{path}")
+            print(f"  [!] File not found: {path}")
             continue
         if not path.lower().endswith('.json'):
-            print("  ⚠  請選擇 .json 格式的術語表檔案。")
+            print("  [!] Please select a .json file.")
             continue
         try:
             with open(path, 'r', encoding='utf-8') as f:
                 data = json.load(f)
             if not isinstance(data, dict):
-                print("  ⚠  JSON 格式錯誤：根層必須是物件 {}。")
+                print("  [!] Invalid JSON: root must be an object {}.")
                 continue
             term_count = sum(len(v) for v in data.values() if isinstance(v, list))
-            print(f"  ✔  已載入術語表，共 {term_count} 個術語。")
+            print(f"  [+] Loaded {term_count} glossary terms.")
             return path
         except json.JSONDecodeError as e:
-            print(f"  ⚠  JSON 解析失敗：{e}")
+            print(f"  [!] JSON parse error: {e}")
             continue
 
 # LLM 設定
@@ -85,18 +85,7 @@ def load_env(env_path: str) -> dict:
 
 def print_banner():
     print("=" * 60)
-    print("  SRT 字幕後製處理工具  (SRT Post-Processing Tool)")
-    print("=" * 60)
-    print()
-    print("【標準處理流程 (Tier 01 ~ Tier 03 科學比例三分法規章 (40/60/80))】")
-    print("  1. 從 GoodTape / Whisper 導出 Tier 01~03 字幕檔（由短至長）：")
-    print("     - Tier 01 (最大 40字) : 毫秒時間戳基準  (例如 EP06_tier01.srt)")
-    print("     - Tier 02 (最大 60字) : 單行子句錨點    (例如 EP06_tier02.srt)")
-    print("     - Tier 03 (最大 80字) : 完整主字幕總塔  (例如 EP06_tier03.srt)")
-    print("  2. 選擇「模式 1 (Smart Merge)」極速 O(N) 對齊融合。")
-    print("  3. 選擇「模式 3 (術語驗證)」配合 Glossary JSON 進行 LLM 校正。")
-    print()
-    print("  處理完成後，檔案將自動另存為去除 Tier 標籤的 '_processed.srt'。")
+    print("  SRT Post-Processing & Terminology Review Tool")
     print("=" * 60)
     print()
 
@@ -193,10 +182,10 @@ def refresh_time_strings(subs: list) -> list:
     return subs
 
 
-def report_readability_stats(subs: list, label: str = "字幕可讀性報告", max_cps: float = 18.0, min_duration_ms: int = 1600) -> dict:
-    """列印 CPS / duration 摘要，協助比較修復前後差異。"""
+def report_readability_stats(subs: list, label: str = "Readability Report", max_cps: float = 18.0, min_duration_ms: int = 1600) -> dict:
+    """Print CPS and duration summary."""
     if not subs:
-        print(f"  ⚠  {label}：沒有字幕可分析。")
+        print(f"  [!] {label}: no subtitles to analyze.")
         return {"count": 0, "avg_cps": 0, "max_cps": 0, "too_fast": 0, "too_short": 0}
 
     cps_values = []
@@ -218,15 +207,7 @@ def report_readability_stats(subs: list, label: str = "字幕可讀性報告", m
     avg_cps = sum(cps_values) / len(cps_values) if cps_values else 0
     peak_cps = max(cps_values) if cps_values else 0
 
-    print("=" * 60)
-    print(f"  {label}")
-    print(f"  字幕區塊數：{len(subs)}")
-    print(f"  平均 CPS：{avg_cps:.1f}")
-    print(f"  最高 CPS：{peak_cps:.1f}")
-    print(f"  最短停留：{shortest_ms}ms")
-    print(f"  超過 {max_cps:.1f} CPS：{too_fast} 個")
-    print(f"  低於 {min_duration_ms}ms：{too_short} 個")
-    print("=" * 60)
+    print(f"  [{label}] {len(subs)} blocks | avg {avg_cps:.1f} CPS | peak {peak_cps:.1f} CPS | >{max_cps:.0f} CPS: {too_fast} | <{min_duration_ms}ms: {too_short}")
 
     return {
         "count": len(subs),
@@ -288,7 +269,7 @@ def rebalance_boundaries(subs: list, max_cps: float = 17.0, min_gap_ms: int = 80
 
     refresh_time_strings(items)
     if rebalanced_count:
-        print(f"  ✔  已對 {rebalanced_count} 對相鄰字幕微調邊界 (Boundary Rebalancing)，平均化 CPS 閱讀速度。")
+        print(f"  [+] Rebalanced {rebalanced_count} adjacent boundaries.")
     return items
 
 
@@ -354,7 +335,7 @@ def merge_too_short_blocks(
 
     refresh_time_strings(merged)
     if merge_count:
-        print(f"  ✔  已合併 {merge_count} 個過短或 CPS 過高的字幕區塊，降低快速閃爍。")
+        print(f"  [+] Merged {merge_count} short/fast blocks.")
     return merged
 
 def improve_readability_timing(
@@ -421,9 +402,8 @@ def improve_readability_timing(
             still_too_fast += 1
 
     refresh_time_strings(fixed)
-    print(f"  ✔  已延展 {extended_count} 個字幕區塊的尾端時間。")
-    if still_too_short or still_too_fast:
-        print(f"  ⚠  仍有 {still_too_short} 個字幕低於最短停留、{still_too_fast} 個字幕超過 CPS 上限；通常是因為下一句太近，無法再延長。")
+    note = f" ({still_too_short} short, {still_too_fast} >{max_cps:.0f} CPS constrained by next cue)" if (still_too_short or still_too_fast) else ""
+    print(f"  [+] Extended end timing on {extended_count} blocks{note}")
     return fixed
 
 
@@ -438,7 +418,7 @@ def apply_readability_pass(subs: list, config=None) -> list:
 
     report_readability_stats(
         subs,
-        label="修復前字幕可讀性報告",
+        label="Before Readability Pass",
         max_cps=cfg['max_cps'],
         min_duration_ms=cfg['min_duration_ms'],
     )
@@ -494,7 +474,7 @@ def apply_readability_pass(subs: list, config=None) -> list:
 
     report_readability_stats(
         result,
-        label="修復後字幕可讀性報告",
+        label="After Readability Pass",
         max_cps=cfg['max_cps'],
         min_duration_ms=cfg['min_duration_ms'],
     )
@@ -570,10 +550,10 @@ def merge_srts(main_subs, whisper_subs):
             gaps.append((gap_start, gap_end))
 
     if not gaps:
-        print("  ⚠  偵測不到時間空缺，主字幕可能已完整。")
+        print("  [!] No time gaps detected.")
         return main_subs
 
-    print(f"  ✔  偵測到 {len(gaps)} 個時間空缺。")
+    print(f"  [+] Detected {len(gaps)} gap(s).")
 
     main_intervals = [(m['start_ms'], m['end_ms']) for m in sorted_main]
 
@@ -593,7 +573,7 @@ def merge_srts(main_subs, whisper_subs):
                         new_subs.append(w)
                         added_starts.add(w['start_ms'])
 
-    print(f"  ✔  從第二個 SRT 中補入 {len(new_subs)} 個字幕區塊。")
+    print(f"  [+] Filled {len(new_subs)} block(s) from secondary SRT.")
     combined = main_subs + new_subs
     return renumber(combined)
 
@@ -720,7 +700,7 @@ def calibrate_with_youtube_autogen(main_subs: list, yt_subs: list) -> list:
 
     refresh_time_strings(subs)
     if calibrated_count:
-        print(f"  ✔  已利用 YouTube 自動字幕精細對齊 {calibrated_count} 個區塊的單字時間戳！")
+        print(f"  [+] Calibrated word timestamps on {calibrated_count} blocks via YouTube SRT.")
 
     return subs
 
@@ -730,12 +710,12 @@ def mode7_replace_text(main_subs, yt_subs):
     Mode 7: 深度交叉比對 (Strategy A)
     保留 main_subs 的時間區塊，但抓取落在該區間的 yt_subs 文字進行覆蓋升級。
     """
-    print("  正在執行 Mode 7：深度交叉比對 (保留主時間軸，以第二字幕完整句子覆蓋)...")
+    print("  Running cross-reference merge...")
     
     original_len = len(main_subs)
     main_subs = clean_overlapping_blocks(main_subs)
     if len(main_subs) < original_len:
-        print(f"  ✔  已自動清理了 {original_len - len(main_subs)} 個時間軸重疊的幽靈區塊。")
+        print(f"  [+] Removed {original_len - len(main_subs)} overlapping block(s).")
     
     assigned_shorts = {i: [] for i in range(len(main_subs))}
     assigned_shorts[-1] = []
@@ -795,9 +775,9 @@ def mode7_replace_text(main_subs, yt_subs):
     orphans = assigned_shorts.get(-1, [])
     new_subs.extend(orphans)
     
-    print(f"  ✔  成功使用第二字幕的文字覆蓋/升級了 {replaced_count} 個主字幕區塊。")
+    print(f"  [+] Updated {replaced_count} block(s) from secondary SRT.")
     if orphans:
-        print(f"  ✔  成功將 {len(orphans)} 個落在空隙中的第二字幕區塊補入。")
+        print(f"  [+] Inserted {len(orphans)} gap block(s) from secondary SRT.")
     
     # 進行後處理以確保排版優美
     new_subs.sort(key=lambda x: x['start_ms'])
@@ -1023,7 +1003,7 @@ def smart_merge(target_subs, tier1_subs, tier2_subs=None, tier3_subs=None):
     ref_subs = tier1_subs
     
     if tier2_subs:
-        print("  ✔  [Tier 02 最大 60字] 執行 O(N) 極速時間戳校正...")
+        print("  [+] Aligning Tier 02 (max 60 chars)...")
         calibrated_t2 = []
         t1_idx = 0
         n_t1 = len(tier1_subs)
@@ -1049,7 +1029,7 @@ def smart_merge(target_subs, tier1_subs, tier2_subs=None, tier3_subs=None):
         ref_subs = calibrated_t2
 
     if tier3_subs:
-        print("  ✔  [Tier 03 最大 80字] 執行 O(N) 極速時間戳校正...")
+        print("  [+] Aligning Tier 03 (max 80 chars)...")
         calibrated_t3 = []
         ref_idx = 0
         n_ref = len(ref_subs)
@@ -1259,11 +1239,8 @@ def _check_rapidfuzz_available():
 
 
 def check_api_connection(api_key: str) -> bool:
-    """
-    向 OpenRouter 發送一個極小的測試請求，確認 API Key 有效且網路連通。
-    成功回傳 True，失敗印出錯誤訊息並回傳 False。
-    """
-    print("  正在測試 OpenRouter API 連線...")
+    """Test OpenRouter API connectivity with a minimal request."""
+    print(f"  Checking OpenRouter API ({OPENROUTER_MODEL})...")
     try:
         resp = requests.post(
             url="https://openrouter.ai/api/v1/chat/completions",
@@ -1279,19 +1256,19 @@ def check_api_connection(api_key: str) -> bool:
             timeout=15,
         )
         if resp.status_code == 200:
-            print("  ✔  API 連線正常。")
+            print("  [+] OpenRouter API OK.")
             return True
         else:
-            print(f"  ✖  API 回應異常 (HTTP {resp.status_code})：{resp.text[:200]}")
+            print(f"  [x] OpenRouter API error (HTTP {resp.status_code}): {resp.text[:200]}")
             return False
     except requests.exceptions.ConnectionError:
-        print("  ✖  無法連線至 OpenRouter，請確認網路連線。")
+        print("  [x] Cannot reach openrouter.ai. Check your network.")
         return False
     except requests.exceptions.Timeout:
-        print("  ✖  API 連線逾時（15 秒），請稍後再試。")
+        print("  [x] OpenRouter API timed out (15s).")
         return False
     except Exception as e:
-        print(f"  ✖  API 測試失敗：{e}")
+        print(f"  [x] API check failed: {e}")
         return False
 
 
@@ -1318,30 +1295,26 @@ def _fuzzy_scan(subs, all_terms: list):
 
 
 def _llm_verify(api_key: str, sub: dict, matched_term: str, glossary: dict) -> str | None:
-    """
-    將可疑字幕送給 LLM，用嚴格規則判斷是否為 ASR 辨識錯誤並修正。
-    回傳修正後的字幕文字，或 None（術語正確/不確定 → 不修改）。
-    """
+    """Ask LLM whether a fuzzy-matched subtitle contains a genuine ASR error."""
     glossary_json = json.dumps(glossary, ensure_ascii=False, indent=2)
     prompt = (
-        "你是一個字幕 ASR（語音辨識）錯誤修正工具。\n"
-        "你的唯一任務：判斷字幕中是否有技術術語被 ASR 聽錯/拼錯，並做最小幅度修正。\n\n"
-        "【嚴格禁止事項】—— 違反任一條，必須回傳 CORRECT：\n"
-        "  1. 禁止新增任何原文中沒有的單字（包括姓氏、形容詞、名詞）。\n"
-        "  2. 禁止刪除任何原文中已有的單字。\n"
-        "  3. 禁止替換整句或整段；只能改動被 ASR 誤聽的那個詞本身。\n"
-        "  4. 若原文中只用了人名的名（first name），不可補上姓（last name）。\n"
-        "  5. 若術語在此對話情境中是正確的（即使術語表有相近詞），回傳 CORRECT。\n"
-        "  6. 若不確定是否為錯誤，回傳 CORRECT。\n\n"
-        f"[標準術語表]\n{glossary_json}\n\n"
-        f"[待判斷字幕]\n"
-        f"時間：{sub['start_str']} --> {sub['end_str']}\n"
-        f"原文：{sub['text']}\n\n"
-        f"[RapidFuzz 提示] 此字幕與術語「{matched_term}」相似，"
-        f"懷疑 ASR 可能把它聽錯了。請僅在確定有 ASR 錯誤時才修正。\n\n"
-        "回傳格式（二選一，不加任何說明或引號）：\n"
-        "  - 修正後的完整字幕文字（字數必須與原文相同或極接近）\n"
-        "  - 英文單字 CORRECT"
+        "You are an ASR subtitle terminology proofreader.\n"
+        "Task: Determine if the subtitle contains a misheard/misspelled proper noun or technical term, and make the minimal fix.\n\n"
+        "STRICT RULES (if any rule would be violated, reply CORRECT):\n"
+        "  1. Never add words not spoken (no adding last names, adjectives, or extra nouns).\n"
+        "  2. Never delete words or rewrite grammar/style.\n"
+        "  3. Only replace the exact misheard term itself, preserving original line breaks.\n"
+        "  4. If the speaker used a first name only, do NOT expand to a full name.\n"
+        "  5. If the subtitle is already valid in context, reply CORRECT.\n"
+        "  6. If uncertain, reply CORRECT.\n\n"
+        f"[Glossary]\n{glossary_json}\n\n"
+        f"[Subtitle]\n"
+        f"Time: {sub['start_str']} --> {sub['end_str']}\n"
+        f"Text: {sub['text']}\n\n"
+        f"[Fuzzy Match Hint] Similar to glossary term: \"{matched_term}\".\n\n"
+        "Reply with ONLY one of the following (no quotes, no explanation):\n"
+        "  - The corrected subtitle text\n"
+        "  - CORRECT"
     )
 
     try:
@@ -1361,20 +1334,19 @@ def _llm_verify(api_key: str, sub: dict, matched_term: str, glossary: dict) -> s
         reply = resp.json()["choices"][0]["message"]["content"].strip()
         if reply.upper() == "CORRECT":
             return None
-        # 安全護欄：若 LLM 回傳的字數比原文少超過 30%，視為異常（整段被替換），捨棄
         original_words = len(sub['text'].split())
         reply_words    = len(reply.split())
         if original_words > 5 and reply_words < original_words * 0.7:
-            print(f"    ⚠  LLM 回傳內容異常（字數差異過大），已捨棄修正。")
+            print("    [!] Discarded abnormal LLM reply (word count dropped >30%).")
             return None
         return reply
     except Exception as e:
-        print(f"    ⚠  API 呼叫失敗：{e}")
+        print(f"    [!] API call failed: {e}")
         return None
 
 
 def _save_review_files(review_items: list, source_srt_path: str | None) -> tuple[str, str]:
-    """將 LLM 檢查建議存成 JSON（供另一位 AI 二次審核與回寫）與 Markdown（供人類快速檢視）。"""
+    """Export LLM suggestions to JSON (for secondary AI audit & apply) and Markdown."""
     if source_srt_path:
         base_dir = os.path.dirname(os.path.abspath(source_srt_path))
         base_name = os.path.splitext(os.path.basename(source_srt_path))[0]
@@ -1387,10 +1359,10 @@ def _save_review_files(review_items: list, source_srt_path: str | None) -> tuple
 
     payload = {
         "_instructions": (
-            "請依據 context_prev / original / context_next 與 Glossary 審核每一筆建議："
-            "若確認需要修改，保留 apply=true 並可在 final_text 微調最終字幕文字；"
-            "若不需修改（原字幕正確或屬於過度修改），將 apply 改為 false；"
-            "可在 note 欄位簡述判斷理由。審核完成後存檔，執行 post_processing_srt.py 選模式 [4] 即可套用。"
+            "Audit each item using context_prev, original, context_next, and the episode glossary. "
+            "Keep apply=true (and refine final_text if needed) ONLY for clear ASR errors; "
+            "set apply=false for false positives or over-corrections; add a brief reason in note. "
+            "Do not alter block or original. Save and run post_processing_srt.py Mode [4] to apply."
         ),
         "source_srt": os.path.basename(source_srt_path) if source_srt_path else "",
         "model": OPENROUTER_MODEL,
@@ -1402,12 +1374,12 @@ def _save_review_files(review_items: list, source_srt_path: str | None) -> tuple
         json.dump(payload, f, ensure_ascii=False, indent=2)
 
     md_lines = [
-        f"# 術語校驗審核清單 ({base_name})",
+        f"# Terminology Review List ({base_name})",
         "",
-        f"- 來源字幕：`{payload['source_srt'] or '(pipeline)'}`",
-        f"- 初審模型：`{OPENROUTER_MODEL}`",
-        f"- 建議修改筆數：**{len(review_items)}**",
-        f"- 對應可回寫檔案：`{os.path.basename(json_path)}`",
+        f"- Source: `{payload['source_srt'] or '(pipeline)'}`",
+        f"- Model: `{OPENROUTER_MODEL}`",
+        f"- Suggestions: **{len(review_items)}**",
+        f"- Review JSON: `{os.path.basename(json_path)}`",
         "",
         "---",
         "",
@@ -1415,11 +1387,11 @@ def _save_review_files(review_items: list, source_srt_path: str | None) -> tuple
     for idx, item in enumerate(review_items, 1):
         md_lines.extend([
             f"## {idx}. Block #{item['block']} (`{item['time']}`)",
-            f"- 疑似術語：`{item['matched_term']}`（相似度 {item['similarity']}%）",
-            f"- 上文：{item['context_prev'] or '(無)'}",
-            f"- **原文**：{item['original']}",
-            f"- **建議**：{item['suggested']}",
-            f"- 下文：{item['context_next'] or '(無)'}",
+            f"- Matched term: `{item['matched_term']}` ({item['similarity']}%)",
+            f"- Prev: {item['context_prev'] or '(none)'}",
+            f"- **Original**: {item['original']}",
+            f"- **Suggested**: {item['suggested']}",
+            f"- Next: {item['context_next'] or '(none)'}",
             "",
         ])
 
@@ -1430,7 +1402,7 @@ def _save_review_files(review_items: list, source_srt_path: str | None) -> tuple
 
 
 def apply_terminology_review(subs: list, review_json_path: str) -> tuple[list, int]:
-    """讀取經審核後的 *_term_review.json，將 apply=true 的項目套用到字幕。"""
+    """Apply approved (apply=true) entries from *_term_review.json to subtitles."""
     with open(review_json_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
@@ -1445,7 +1417,7 @@ def apply_terminology_review(subs: list, review_json_path: str) -> tuple[list, i
         block_num = int(item.get("block", 0))
         sub_idx = block_num - 1
         if sub_idx < 0 or sub_idx >= len(result):
-            print(f"  ⚠  Block #{block_num} 超出字幕範圍，已略過。")
+            print(f"  [!] Block #{block_num} out of range; skipped.")
             skipped_mismatch += 1
             continue
 
@@ -1456,29 +1428,28 @@ def apply_terminology_review(subs: list, review_json_path: str) -> tuple[list, i
 
         expected_orig = item.get("original")
         if expected_orig is not None and orig_text.strip() != expected_orig.strip():
-            print(f"  ⚠  Block #{block_num} 原文與審核清單不符，為避免誤改已略過。")
+            print(f"  [!] Block #{block_num} text mismatch; skipped to prevent misalignment.")
             skipped_mismatch += 1
             continue
 
         pending.append((sub_idx, block_num, orig_text, new_text, item.get("note", "")))
 
     if not pending:
-        print("  ✔  審核清單中沒有需要套用的修改項目。")
+        print("  [+] No edits to apply.")
         return result, 0
 
-    print(f"  即將套用 {len(pending)} 筆修改（另略過 {skipped_mismatch} 筆不符項）：")
+    print(f"  Pending edits: {len(pending)} (skipped mismatches: {skipped_mismatch})")
     print("-" * 60)
     for _, block_num, orig_text, new_text, note in pending:
-        print(f"  Block #{block_num}:")
-        print(f"    原文：{orig_text}")
-        print(f"    修改：{new_text}")
+        print(f"  #{block_num}  {orig_text.replace(chr(10), ' / ')}")
+        print(f"     -> {new_text.replace(chr(10), ' / ')}")
         if note:
-            print(f"    備註：{note}")
+            print(f"     note: {note}")
     print("-" * 60)
 
-    ans = input(f"  確認套用以上 {len(pending)} 筆修改並另存新檔？ [Y(是) / n(取消)]：").strip()
+    ans = input(f"Apply {len(pending)} edit(s) and save? [Y/n]: ").strip()
     if ans and ans.lower() != 'y':
-        print("  ✖  已取消套用。")
+        print("  [x] Cancelled.")
         return result, 0
 
     for sub_idx, _, _, new_text, _ in pending:
@@ -1495,51 +1466,40 @@ def check_terminology(
     source_srt_path: str | None = None,
     export_only: bool | None = None
 ) -> list:
-    """
-    模式 3 術語校驗：
-      - 匯出審核清單模式 (export_only=True)：全自動逐條以 LLM 檢查，不直接改字幕，
-        輸出 *_term_review.json 與 *_term_review.md 供另一位 AI 二次審核後再以模式 4 套用。
-      - 互動模式 (export_only=False)：逐條詢問使用者 [Y/n/自訂] 直接套用。
-    """
-    print("  正在執行 RapidFuzz 模糊比對掃描...")
+    """Mode 3: RapidFuzz + LLM terminology check (export review list or interactive)."""
+    print("  Scanning with RapidFuzz...")
     suspects = _fuzzy_scan(subs, all_terms)
 
     if not suspects:
-        print("  ✔  未發現可疑術語（相似度 ≥ 70%），字幕術語正確！")
+        print("  [+] No suspect terms found.")
         return subs
 
     if not check_api_connection(api_key):
-        print("  ⚠  OpenRouter LLM 連線測試失敗，已略過術語校驗並保留原字幕。")
+        print("  [!] Skipping terminology check (API unavailable).")
         return subs
 
     if export_only is None:
-        print()
-        print("  請選擇術語校驗執行方式：")
-        print("    [1] 匯出審核清單（不直接改字幕，存成 JSON + Markdown 供另一位 AI 二次審核）★ 推薦")
-        print("    [2] 逐條互動確認並直接修改字幕")
-        mode_ans = input("  請選擇 [1/2] (直接按 Enter 預設選 [1])：").strip()
+        print("\n  Terminology check mode:")
+        print("    [1] Export review list (JSON + MD, no edits yet) [Recommended]")
+        print("    [2] Interactive review (confirm each edit now)")
+        mode_ans = input("  Choice [1-2] (default 1): ").strip()
         export_only = (mode_ans != '2')
 
-    print(f"  ✔  掃描完成，發現 {len(suspects)} 個可疑區塊，逐一送 LLM ({OPENROUTER_MODEL}) 驗證...")
-    print()
+    print(f"  [+] Checking {len(suspects)} suspect block(s) with {OPENROUTER_MODEL}...\n")
 
     result = [dict(sub) for sub in subs]
     change_log = []
     review_items = []
 
     for i, (sub_idx, sub, matched_term, score) in enumerate(suspects, 1):
-        print(f"  [{i}/{len(suspects)}] Block #{sub_idx + 1}  "
-              f"({sub['start_str']} --> {sub['end_str']})  "
-              f"相似度 {score:.0f}%  疑似：「{matched_term}」")
+        print(f"  [{i}/{len(suspects)}] #{sub_idx + 1} ({sub['start_str']}) ~{score:.0f}% '{matched_term}'")
 
         corrected = _llm_verify(api_key, sub, matched_term, glossary)
 
         if corrected is None:
-            print("    ✔  LLM：術語正確，無需修改。")
+            print("    ok")
         elif export_only:
-            print(f"    ⚠  LLM 建議修改（已加入審核清單）：")
-            print(f"      原文：{sub['text']}")
-            print(f"      建議：{corrected}")
+            print(f"    -> suggested: {corrected.replace(chr(10), ' / ')}")
             prev_text = subs[sub_idx - 1]['text'].replace('\n', ' ') if sub_idx > 0 else ""
             next_text = subs[sub_idx + 1]['text'].replace('\n', ' ') if sub_idx + 1 < len(subs) else ""
             review_items.append({
@@ -1556,12 +1516,11 @@ def check_terminology(
                 "note": "",
             })
         else:
-            print(f"    ⚠  LLM 建議修改：")
-            print(f"      原文：{sub['text']}")
-            print(f"      建議：{corrected}")
+            print(f"    orig: {sub['text']}")
+            print(f"    sugg: {corrected}")
 
             while True:
-                ans = input("    是否接受修改？ [Y(接受) / n(拒絕) / 自訂(直接輸入替換文字)]：").strip()
+                ans = input("    Accept? [Y/n/custom text]: ").strip()
                 if not ans or ans.lower() == 'y':
                     result[sub_idx]['text'] = corrected
                     change_log.append({
@@ -1570,10 +1529,8 @@ def check_terminology(
                         'original':  sub['text'],
                         'corrected': corrected,
                     })
-                    print("    ✔  已接受 LLM 的修改。")
                     break
                 elif ans.lower() == 'n':
-                    print("    ✖  已拒絕修改，保留原文。")
                     break
                 else:
                     result[sub_idx]['text'] = ans
@@ -1581,31 +1538,23 @@ def check_terminology(
                         'block':     sub_idx + 1,
                         'time':      f"{sub['start_str']} --> {sub['end_str']}",
                         'original':  sub['text'],
-                        'corrected': ans + " (User Custom)",
+                        'corrected': ans + " (custom)",
                     })
-                    print("    ✔  已套用您的自訂修改。")
                     break
 
-        print()
-
-    # ── 摘要報告 ──
     print("=" * 60)
     if export_only:
         json_path, md_path = _save_review_files(review_items, source_srt_path)
-        print(f"  術語初審完成！共整理出 {len(review_items)} 筆建議修改（尚未修改原字幕）：")
-        print(f"  - 審核清單 JSON（交給另一位 AI 審核並回傳）：{json_path}")
-        print(f"  - 審核清單 MD  （方便人工快速閱讀）      ：{md_path}")
-        print("  👉 審核完成後，執行 post_processing_srt.py 選模式 [4] 即可一次套用！")
+        print(f"  Exported {len(review_items)} suggestion(s) (SRT unchanged):")
+        print(f"  - JSON: {json_path}")
+        print(f"  - MD  : {md_path}")
+        print("  Next: audit JSON, then run Mode [4] to apply.")
     elif change_log:
-        print(f"  術語驗證完成，共修正 {len(change_log)} 個區塊：")
-        print()
+        print(f"  Applied {len(change_log)} edit(s):")
         for entry in change_log:
-            print(f"  Block #{entry['block']}  {entry['time']}")
-            print(f"    原文 ：{entry['original']}")
-            print(f"    修正 ：{entry['corrected']}")
-            print()
+            print(f"  #{entry['block']} {entry['original'].replace(chr(10), ' / ')} -> {entry['corrected'].replace(chr(10), ' / ')}")
     else:
-        print("  術語驗證完成，LLM 確認所有術語均正確，無需修改。")
+        print("  All terms verified; no changes needed.")
     print("=" * 60)
 
     return result
@@ -1616,55 +1565,53 @@ def check_terminology(
 # ──────────────────────────────────────────────
 
 def prompt_file(prompt_text, must_exist=True):
-    """提示使用者輸入檔案路徑，並驗證是否存在。"""
+    """Prompt for and validate an SRT file path."""
     while True:
         path = clean_input_path(input(prompt_text))
         if not path:
-            print("  ⚠  路徑不可為空，請重新輸入。")
+            print("  [!] Path cannot be empty.")
             continue
         if must_exist and not os.path.isfile(path):
-            print(f"  ⚠  找不到檔案：{path}")
-            print("     請確認路徑正確後重新輸入。")
+            print(f"  [!] File not found: {path}")
             continue
         if must_exist and not path.lower().endswith('.srt'):
-            print("  ⚠  請選擇 .srt 格式的字幕檔。")
+            print("  [!] Please select a .srt file.")
             continue
         return path
 
 
 def prompt_review_json_file(main_srt_path: str) -> str:
-    """自動偵測或提示使用者輸入審核清單 *_term_review.json 路徑。"""
+    """Auto-detect or prompt for *_term_review.json."""
     main_dir = os.path.dirname(os.path.abspath(main_srt_path))
     base_name = os.path.splitext(os.path.basename(main_srt_path))[0]
     default_json = os.path.join(main_dir, f"{base_name}_term_review.json")
     if os.path.isfile(default_json):
-        print(f"  ✔  自動偵測到審核清單：{os.path.basename(default_json)}")
-        ans = input("  是否直接使用此審核清單？ [Y(是) / n(手動指定)]：").strip()
+        print(f"  [+] Detected review JSON: {os.path.basename(default_json)}")
+        ans = input("  Use this file? [Y/n]: ").strip()
         if not ans or ans.lower() == 'y':
             return default_json
 
     while True:
-        path = clean_input_path(input("  審核清單 JSON 路徑 (*_term_review.json)："))
+        path = clean_input_path(input("Review JSON path (*_term_review.json): "))
         if not path or not os.path.isfile(path) or not path.lower().endswith('.json'):
-            print("  ⚠  找不到有效的 .json 審核清單，請重新輸入。")
+            print("  [!] Invalid .json file.")
             continue
         return path
 
 
 def prompt_mode():
-    """讓使用者以數字鍵選擇處理模式。"""
-    print("請選擇處理模式：")
-    print("  [1]  智能對齊合併 (Smart Merge: 支援 Tier 1 ~ Tier 3/4 多維高精度對齊)")
-    print("  [2]  深度交叉比對 (Cross-Reference Merge - YouTube)")
-    print("  [3]  術語驗證 (Terminology Check)  [支援匯出審核清單 JSON/MD 或互動修改]")
-    print("  [4]  套用術語審核清單 (Apply Review JSON to SRT)  [將審核後的 JSON 寫入字幕]")
-    print("  [0]  離開程式")
-    print()
+    """Prompt for processing mode."""
+    print("Select mode:")
+    print("  [1] Smart Merge (Tier 01-03 alignment)")
+    print("  [2] Cross-Reference Merge (YouTube SRT)")
+    print("  [3] Terminology Check (export review JSON/MD or interactive)")
+    print("  [4] Apply Terminology Review JSON")
+    print("  [0] Exit")
     while True:
-        choice = input("請輸入數字 (0-4)：").strip()
+        choice = input("Choice [0-4]: ").strip()
         if choice in ('0', '1', '2', '3', '4'):
             return choice
-        print("  ⚠  請輸入 0 到 4 之間的數字。")
+        print("  [!] Enter a number from 0 to 4.")
 
 
 # ──────────────────────────────────────────────
@@ -1672,29 +1619,21 @@ def prompt_mode():
 # ──────────────────────────────────────────────
 
 def main():
-    # 載入 .env（與此腳本同目錄）
     script_dir = os.path.dirname(os.path.abspath(__file__))
     env = load_env(os.path.join(script_dir, ".env"))
     api_key = env.get("OPENROUTER_API_KEY", "")
 
     print_banner()
 
-    # Step 1：選擇主字幕檔
-    print("【步驟 1】選擇主字幕總塔 (Tier 03 長句, 最大 80字元)")
-    print("  （可直接將檔案拖曳至此視窗，再按 Enter）")
-    main_path = prompt_file("  Tier 03 (或 Tier 04) 主字幕檔路徑：")
+    main_path = prompt_file("Main SRT file path (drag & drop supported): ")
     print()
 
-    # Step 2：選擇模式
-    print("【步驟 2】選擇處理模式")
     mode = prompt_mode()
     print()
 
     if mode == '0':
-        print("已離開程式。")
         sys.exit(0)
 
-    # ── 前置驗證（選完模式後立刻做，有問題提早報錯）──
     glossary, all_terms = {}, []
     tier1_path = ""
     tier2_path = None
@@ -1703,30 +1642,17 @@ def main():
 
     if mode in ('1', '2'):
         if mode == '1':
-            print("【步驟 3】選擇 Tier 01 短句字幕 (Tier 01, 最大 40字元) 作為時間戳基準")
-            tier1_path = prompt_file("  Tier 01 字幕檔路徑：")
-            print()
-            print("【步驟 3.1】(選填) 選擇 Tier 02 中句字幕 (Tier 02, 最大 60字元) 作為單行子句錨點")
-            print("  （若無請直接按 Enter 跳過，將執行 2 檔對齊）")
-            t2_input = input("  Tier 02 字幕檔路徑 (可空白跳過)：").strip().strip('"').strip("'")
+            tier1_path = prompt_file("Tier 01 SRT path (max 40 chars): ")
+            t2_input = clean_input_path(input("Tier 02 SRT path (optional, Enter to skip): "))
             if t2_input and os.path.isfile(t2_input) and t2_input.lower().endswith('.srt'):
                 tier2_path = t2_input
-                print(f"  ✔  Tier 02 字幕檔已設定：{os.path.basename(tier2_path)}")
-                
-                print("【步驟 3.2】(選填) 選擇 Tier 03 長句字幕 (Tier 03, 最大 80字元) 作為雙行句群錨點")
-                print("  （若無請直接按 Enter 跳過）")
-                t3_input = input("  Tier 03 字幕檔路徑 (可空白跳過)：").strip().strip('"').strip("'")
+                t3_input = clean_input_path(input("Tier 03 SRT path (optional, Enter to skip): "))
                 if t3_input and os.path.isfile(t3_input) and t3_input.lower().endswith('.srt'):
                     tier3_path = t3_input
-                    print(f"  ✔  Tier 03 字幕檔已設定：{os.path.basename(tier3_path)}")
-            print()
 
-            print("【步驟 3.3】(選填) 選擇 YouTube 自動生成字幕 (e.g. EP06_youtube_autogen.srt) 進行超高精度單字對齊")
-            print("  （若無請直接按 Enter 跳過；若同目錄有 *_youtube_autogen.srt 將自動偵測）")
-            yt_input = input("  YouTube AutoGen 字幕檔路徑 (可空白跳過)：").strip().strip('\"').strip("'")
+            yt_input = clean_input_path(input("YouTube AutoGen SRT path (optional, Enter to auto-detect/skip): "))
             if yt_input and os.path.isfile(yt_input) and yt_input.lower().endswith('.srt'):
                 yt_autogen_path = yt_input
-                print(f"  ✔  YouTube AutoGen 字幕檔已設定：{os.path.basename(yt_autogen_path)}")
             else:
                 main_dir = os.path.dirname(main_path) or "."
                 try:
@@ -1739,122 +1665,79 @@ def main():
                     auto_yt = []
                 if auto_yt:
                     yt_autogen_path = sorted(auto_yt)[0]
-                    print(f"  ✔  自動偵測到 YouTube AutoGen 字幕檔：{os.path.basename(yt_autogen_path)}")
-            print()
+                    print(f"  [+] Detected YouTube SRT: {os.path.basename(yt_autogen_path)}")
         else:
-            print("【步驟 3】選擇 YouTube 補充字幕（YouTube SRT）")
-            tier1_path = prompt_file("  第二字幕檔路徑：")
-            print()
+            tier1_path = prompt_file("YouTube SRT path: ")
 
-        for label, path in [("Tier 3/4 主字幕", main_path), ("Tier 1 字幕", tier1_path)]:
+        for label, path in [("Main SRT", main_path), ("Secondary SRT", tier1_path)]:
             if not os.path.isfile(path):
-                print(f"  ✖  {label}檔案不存在：{path}")
+                print(f"  [x] {label} not found: {path}")
                 sys.exit(1)
-        print(f"  ✔  檔案確認：主字幕 OK，基準字幕 OK。")
         print()
 
     review_json_path = None
     if mode == '4':
-        print("【步驟 3（套用審核清單）】選擇審核後的 JSON 檔")
         review_json_path = prompt_review_json_file(main_path)
         print()
 
     if mode == '3':
         if not _check_rapidfuzz_available():
-            print("  ✖  未安裝 rapidfuzz，請先執行：pip install rapidfuzz")
+            print("  [x] rapidfuzz not installed. Run: uv pip install rapidfuzz")
             sys.exit(1)
         if not api_key:
-            print("  ✖  找不到 OPENROUTER_API_KEY，請確認 code/.env 設定正確。")
+            print("  [x] Missing OPENROUTER_API_KEY in .env")
             sys.exit(1)
         if not check_api_connection(api_key):
             sys.exit(1)
-        print("【步驟 3（術語驗證）】選擇術語表 JSON 檔")
-        print("  （格式範例：EP06/EP06_GLOSSARY.json）")
         glossary_path = prompt_glossary_file()
         glossary, all_terms = load_glossary(glossary_path)
         print()
 
-    # ── 讀取字幕 ──
     tier1_subs = []
     tier2_subs = []
     tier3_subs = []
     yt_autogen_subs = []
     if mode in ('1', '2'):
-        print(f"  正在讀取 Tier 1 字幕：{os.path.basename(tier1_path)} ...")
         tier1_subs = parse_srt(tier1_path)
-        print(f"  ✔  讀取完成，共 {len(tier1_subs)} 個區塊。")
         if mode == '1' and tier2_path:
-            print(f"  正在讀取 Tier 2 字幕：{os.path.basename(tier2_path)} ...")
             tier2_subs = parse_srt(tier2_path)
-            print(f"  ✔  讀取完成，共 {len(tier2_subs)} 個區塊。")
         if mode == '1' and tier3_path:
-            print(f"  正在讀取 Tier 3 字幕：{os.path.basename(tier3_path)} ...")
             tier3_subs = parse_srt(tier3_path)
-            print(f"  ✔  讀取完成，共 {len(tier3_subs)} 個區塊。")
         if mode == '1' and yt_autogen_path:
-            print(f"  正在讀取 YouTube AutoGen 字幕：{os.path.basename(yt_autogen_path)} ...")
             yt_autogen_subs = parse_srt(yt_autogen_path)
-            print(f"  ✔  讀取完成，共 {len(yt_autogen_subs)} 個區塊。")
-        print()
 
-    print(f"  正在讀取 Tier 4 主字幕：{os.path.basename(main_path)} ...")
     main_subs = parse_srt(main_path)
-    print(f"  ✔  讀取完成，共 {len(main_subs)} 個區塊。")
-    print()
+    print(f"  [+] Loaded {len(main_subs)} blocks from {os.path.basename(main_path)}")
 
-    # ── 執行處理 ──
-    print("【處理中】")
     result = main_subs
 
     if mode == '1':
-        print("  正在執行智能對齊合併 (Smart Merge)...")
         result = smart_merge(result, tier1_subs, tier2_subs=tier2_subs, tier3_subs=tier3_subs)
-
         if yt_autogen_subs:
-            print("  正在結合 YouTube 自動字幕執行超高精度單字對齊 (YouTube Word-Level Calibration)...")
             result = calibrate_with_youtube_autogen(result, yt_autogen_subs)
-
-        before = len(result)
         result = remove_duplicates(result)
-        print(f"  ✔  移除重複：{before} → {len(result)} 個字幕。")
         result = renumber(result)
-        print(f"  ✔  重新編號完成，共 {len(result)} 個字幕。")
-
-        print("  正在套用字幕可讀性時間軸修復 (CPS / 最短停留 / 尾端延展)...")
         result = apply_readability_pass(result)
         result = renumber(result)
-        print(f"  ✔  可讀性修復完成，共 {len(result)} 個字幕。")
 
     elif mode == '2':
-        print()
         result = mode7_replace_text(result, tier1_subs)
-        before = len(result)
         result = remove_duplicates(result)
-        print(f"  ✔  移除重複：{before} → {len(result)} 個字幕。")
         result = renumber(result)
-        print(f"  ✔  重新編號完成，共 {len(result)} 個字幕。")
-
-        print("  正在套用字幕可讀性時間軸修復 (CPS / 最短停留 / 尾端延展)...")
         result = apply_readability_pass(result)
         result = renumber(result)
-        print(f"  ✔  可讀性修復完成，共 {len(result)} 個字幕。")
 
     elif mode == '3':
-        print()
         result = check_terminology(result, api_key, glossary, all_terms, source_srt_path=main_path)
 
     elif mode == '4':
-        print()
         result, applied_count = apply_terminology_review(result, review_json_path)
         if applied_count == 0:
-            print()
-            input("按 Enter 鍵結束程式...")
+            input("Press Enter to exit...")
             return
 
-    # Step 6：另存新檔
     if mode == '3' and result == main_subs:
-        print()
-        print("  （原字幕內容未變更，未覆蓋原 SRT 檔。）")
+        print("  (SRT unchanged)")
     else:
         if mode == '4':
             base_dir = os.path.dirname(os.path.abspath(main_path))
@@ -1863,14 +1746,10 @@ def main():
         else:
             output_path = make_output_path(main_path)
         write_srt(result, output_path)
-        print()
         print("=" * 60)
-        print("  Processing complete!")
-        print(f"  Output: {output_path}")
-        print(f"  Total subtitle blocks: {len(result)}")
+        print(f"  Done! Saved {len(result)} blocks -> {output_path}")
         print("=" * 60)
-    print()
-    input("按 Enter 鍵結束程式...")
+    input("Press Enter to exit...")
 
 
 if __name__ == "__main__":

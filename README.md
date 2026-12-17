@@ -86,13 +86,13 @@ OPENROUTER_API_KEY=sk-or-v1-your_openrouter_api_key_here
    ```powershell
    python audio_transcribe_pipeline.py
    ```
-   Choose **`[1] Deepgram 官方 API: Nova-3`** → drag & drop audio and `EPxx_GLOSSARY.json` → outputs `*_processed.srt`.
+   Choose **`[1] Deepgram Nova-3 (Official API)`** → drag & drop audio and `EPxx_GLOSSARY.json` → outputs `*_processed.srt`.
 3. **Stage 3a (Local)**：
    ```powershell
    python post_processing_srt.py
    ```
-   Load `*_processed.srt` → Mode **`[3]`** → **`[1] 匯出審核清單`** → outputs `*_term_review.json` & `*_term_review.md`.
+   Load `*_processed.srt` → Mode **`[3] Terminology Check`** → **`[1] Export review list`** → outputs `*_term_review.json` & `*_term_review.md`.
 4. **Stage 3b (AI)**：Give `*_term_review.json` + `EPxx_GLOSSARY.json` (+ optional `*_processed.srt`) to your AI with this Skill → save the audited JSON back to `*_term_review.json`.
-5. **Stage 3c (Local)**：Run `python post_processing_srt.py` → Mode **`[4] 套用術語審核清單`** → outputs final English `*_reviewed.srt`.
+5. **Stage 3c (Local)**：Run `python post_processing_srt.py` → Mode **`[4] Apply Terminology Review JSON`** → outputs final English `*_reviewed.srt`.
 6. **Stage 4 (AI)**：Give `*_reviewed.srt` to your AI to produce `*_zh-TW.srt` and `*_zh-CN.srt`.
 7. **Stage 5 (Human QA)**：Review English, `zh-TW`, and `zh-CN` subtitles end-to-end before publishing.
