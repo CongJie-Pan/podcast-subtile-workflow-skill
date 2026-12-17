@@ -57,42 +57,38 @@ podcast-subtitle-workflow/
 ## 🛠️ Local Python Script Setup (Stage 2 & Stage 3)
 
 ### Prerequisites
-- **Python 3.10+**
-- **`uv`** (recommended package/venv manager)
+- **`uv`** (handles Python 3.10+ and dependencies automatically via PEP 723 — **no manual `.venv` needed!**)
 - **`ffmpeg`** (recommended: automatically compresses audio > 30 MB into a single 32k 16kHz mono MP3 for fast upload without splitting)
 
-### 1. Create `.venv` and install dependencies
-```powershell
-cd scripts
-uv venv .venv
-uv pip install -r requirements.txt
-
-# Windows PowerShell
-.\.venv\Scripts\Activate.ps1
-# macOS / Linux
-# source .venv/bin/activate
-```
-
-### 2. Configure API Keys
-Copy `scripts/.env.example` to `scripts/.env` and fill in your keys:
+### 1. Configure API Keys Once (No Repo Clone Required)
+Create **`~/.podcast-subtitle/.env`** on your computer (or place a `.env` file in your episode folder) with:
 ```env
 DEEPGRAM_API_KEY=your_deepgram_api_key_here
 OPENROUTER_API_KEY=sk-or-v1-your_openrouter_api_key_here
 ```
+*(Search order: shell env vars → `ENV_FILE` → `./.env` → `~/.podcast-subtitle/.env` → `scripts/.env`.)*
+
+### 2. Run Directly via `uv run` (Zero `.venv` Setup)
+Both scripts include PEP 723 inline metadata (`requests`, `rapidfuzz`), so `uv run` automatically creates and caches an isolated environment on the fly:
+```powershell
+uv run scripts/audio_transcribe_pipeline.py
+uv run scripts/post_processing_srt.py
+```
+> Prefer a traditional `.venv`? You can still run `cd scripts && uv venv .venv && uv pip install -r requirements.txt`.
 
 ### 3. Run the Pipeline
 1. **Stage 1 (AI)**：Provide YouTube auto-generated transcript + episode description/links to your AI with this Skill → save `EPxx_GLOSSARY.json`.
 2. **Stage 2 (Local)**：
    ```powershell
-   python audio_transcribe_pipeline.py
+   uv run scripts/audio_transcribe_pipeline.py
    ```
    Choose **`[1] Deepgram Nova-3 (Official API)`** → drag & drop audio and `EPxx_GLOSSARY.json` → outputs `*_processed.srt`.
 3. **Stage 3a (Local)**：
    ```powershell
-   python post_processing_srt.py
+   uv run scripts/post_processing_srt.py
    ```
    Load `*_processed.srt` → Mode **`[3] Terminology Check`** → **`[1] Export review list`** → outputs `*_term_review.json` & `*_term_review.md`.
 4. **Stage 3b (AI)**：Give `*_term_review.json` + `EPxx_GLOSSARY.json` (+ optional `*_processed.srt`) to your AI with this Skill → save the audited JSON back to `*_term_review.json`.
-5. **Stage 3c (Local)**：Run `python post_processing_srt.py` → Mode **`[4] Apply Terminology Review JSON`** → outputs final English `*_reviewed.srt`.
-6. **Stage 4 (AI)**：Give `*_reviewed.srt` to your AI to produce `*_zh-TW.srt` and `*_zh-CN.srt`.
+5. **Stage 3c (Local)**：Run `uv run scripts/post_processing_srt.py` → Mode **`[4] Apply Terminology Review JSON`** → outputs final English `*_reviewed.srt`.
+6. **Stage 4 (AI — Gemini Recommended)**：Give `*_reviewed.srt` to Gemini (using the prompts in `references/translation_guide.md`) to produce `*_zh-TW.srt` and `*_zh-CN.srt`.
 7. **Stage 5 (Human QA)**：Review English, `zh-TW`, and `zh-CN` subtitles end-to-end before publishing.

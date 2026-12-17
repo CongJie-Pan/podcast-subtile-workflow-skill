@@ -44,27 +44,29 @@ Identify which stage the user is requesting and jump directly to it:
 
 **Goal:** Convert podcast audio into a clean, speaker-pure, readable English SRT (`*_processed.srt`).
 
-If running locally using the bundled scripts in `./scripts/`:
+### Zero-Clone, Zero-Venv Setup (Recommended)
+Users do **not** need to clone this repo or manually create a `.venv`:
 
-1. Copy [scripts/.env.example](./scripts/.env.example) to `scripts/.env` and set `DEEPGRAM_API_KEY` (and `OPENROUTER_API_KEY` for Stage 3a).
-2. Install [scripts/requirements.txt](./scripts/requirements.txt) (`requests`, `rapidfuzz`) via `uv`:
-   ```powershell
-   cd scripts
-   uv venv .venv
-   uv pip install -r requirements.txt
-   .\.venv\Scripts\Activate.ps1
+1. **API Keys (create once on your computer):**
+   Create `~/.podcast-subtitle/.env` (or a `.env` file in your current episode working folder) containing:
+   ```env
+   DEEPGRAM_API_KEY=your_deepgram_api_key_here
+   OPENROUTER_API_KEY=sk-or-v1-your_openrouter_api_key_here
    ```
-3. Run [scripts/audio_transcribe_pipeline.py](./scripts/audio_transcribe_pipeline.py):
+   *(Scripts automatically resolve keys in order: shell env vars → `ENV_FILE` → `./.env` → `~/.podcast-subtitle/.env` → `scripts/.env`. If the user has `.env` in another path, pass `ENV_FILE=/path/to/.env` when running.)*
+2. **Run directly with `uv run` (auto-managed environment via PEP 723):**
+   Both scripts embed PEP 723 inline dependencies (`requests`, `rapidfuzz`, Python >= 3.10), so `uv run` automatically provisions and caches an isolated environment on the fly—no `uv venv` or `pip install` needed:
    ```powershell
-   python audio_transcribe_pipeline.py
+   uv run ./scripts/audio_transcribe_pipeline.py
    ```
-4. Choose `[1] Deepgram Nova-3 (Official API)` (pre-recorded `/v1/listen`, up to 2 GB single-file upload without chunking, `diarize=true`, `smart_format=true`, `punctuate=true`, and automatic `keyterm` boosting from `EPxx_GLOSSARY.json`).
+   *(Alternative: if using a manually created `.venv`, install [scripts/requirements.txt](./scripts/requirements.txt) and run `python ./scripts/audio_transcribe_pipeline.py`.)*
+3. Choose `[1] Deepgram Nova-3 (Official API)` (pre-recorded `/v1/listen`, up to 2 GB single-file upload without chunking, `diarize=true`, `smart_format=true`, `punctuate=true`, and automatic `keyterm` boosting from `EPxx_GLOSSARY.json`).
    - Files > 30 MB are automatically compressed via `ffmpeg` to a single 32k / 16kHz mono MP3 for faster upload.
-5. The pipeline automatically enforces the **40/60/80 & Readability Spec**:
+4. The pipeline automatically enforces the **40/60/80 & Readability Spec**:
    - No `[Speaker]` prefix tags; force block split on speaker switch.
    - Compound phrases/proper nouns never split across lines or blocks.
    - Max 40 chars/line, max 80 chars/block, CPS ≤ 17.0, min duration 1.8s, 500ms end padding.
-6. Output: `*_processed.srt`.
+5. Output: `*_processed.srt`.
 
 ---
 
@@ -73,7 +75,7 @@ If running locally using the bundled scripts in `./scripts/`:
 **Goal:** Catch genuine ASR proper-noun errors without introducing false-positive edits.
 
 ### 3a. Export Review List (Local Script)
-1. Run [scripts/post_processing_srt.py](./scripts/post_processing_srt.py) on `*_processed.srt`.
+1. Run `uv run ./scripts/post_processing_srt.py` (or `python ./scripts/post_processing_srt.py`) on `*_processed.srt`.
 2. Select Mode `[3] Terminology Check` → load `EPxx_GLOSSARY.json` → choose `[1] Export review list`.
 3. RapidFuzz (70%–97% similarity) + OpenRouter (`google/gemini-3.8-flash`) generates:
    - `*_term_review.json` (includes `context_prev`, `original`, `context_next`, `suggested`, `apply`, `final_text`, `note`)
@@ -92,7 +94,7 @@ When given `*_term_review.json` and `EPxx_GLOSSARY.json` (plus optional full `*_
 
 ### 3c. Apply Approved Edits (Local Script)
 1. Save the audited JSON over `*_term_review.json`.
-2. Run `python post_processing_srt.py` on the same `*_processed.srt` → select Mode `[4] Apply Terminology Review JSON`.
+2. Run `uv run ./scripts/post_processing_srt.py` on the same `*_processed.srt` → select Mode `[4] Apply Terminology Review JSON`.
 3. Verify the preview and confirm `Y` to write `*_reviewed.srt` (final English subtitle, e.g., `*_english.srt`).
 
 ---

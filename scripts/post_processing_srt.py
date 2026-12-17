@@ -1,3 +1,13 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# /// script
+# requires-python = ">=3.10"
+# dependencies = [
+#   "requests>=2.31.0",
+#   "rapidfuzz>=3.0.0",
+# ]
+# ///
+
 import re
 import os
 import sys
@@ -70,9 +80,9 @@ FUZZY_HIGH = 97   # 高於此視為正確，不需 LLM
 # ──────────────────────────────────────────────
 
 def load_env(env_path: str) -> dict:
-    """讀取 .env 檔案，回傳 key-value dict。"""
+    """Read a .env file into a key-value dict."""
     env = {}
-    if not os.path.isfile(env_path):
+    if not env_path or not os.path.isfile(env_path):
         return env
     with open(env_path, 'r', encoding='utf-8') as f:
         for line in f:
@@ -81,6 +91,42 @@ def load_env(env_path: str) -> dict:
                 k, v = line.split('=', 1)
                 env[k.strip()] = v.strip().strip('"').strip("'")
     return env
+
+
+def resolve_env(script_dir: str | None = None) -> tuple[dict, str | None]:
+    """
+    Resolve API keys without requiring users to clone the repo into a fixed folder.
+    Search order (first match wins per key):
+      1. Shell environment variables (DEEPGRAM_API_KEY, OPENROUTER_API_KEY)
+      2. Custom path in ENV_FILE environment variable
+      3. Current working directory (./.env)
+      4. User home config (~/.podcast-subtitle/.env)
+      5. Script directory (scripts/.env)
+    """
+    candidates = []
+    custom_env = os.environ.get("ENV_FILE", "").strip().strip('"').strip("'")
+    if custom_env:
+        candidates.append(custom_env)
+    candidates.append(os.path.join(os.getcwd(), ".env"))
+    candidates.append(os.path.join(os.path.expanduser("~"), ".podcast-subtitle", ".env"))
+    if script_dir:
+        candidates.append(os.path.join(script_dir, ".env"))
+
+    merged = {}
+    loaded_from = None
+    # Load lowest-priority first so higher-priority files override
+    for path in reversed(candidates):
+        if os.path.isfile(path):
+            merged.update(load_env(path))
+            loaded_from = path
+
+    # Shell environment variables take highest priority
+    for key in ("DEEPGRAM_API_KEY", "OPENROUTER_API_KEY"):
+        val = os.environ.get(key, "").strip().strip('"').strip("'")
+        if val:
+            merged[key] = val
+
+    return merged, loaded_from
 
 
 def print_banner():
@@ -1620,7 +1666,7 @@ def prompt_mode():
 
 def main():
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    env = load_env(os.path.join(script_dir, ".env"))
+    env, _ = resolve_env(script_dir)
     api_key = env.get("OPENROUTER_API_KEY", "")
 
     print_banner()

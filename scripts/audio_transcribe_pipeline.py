@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# /// script
+# requires-python = ">=3.10"
+# dependencies = [
+#   "requests>=2.31.0",
+#   "rapidfuzz>=3.0.0",
+# ]
+# ///
 """
 Audio Transcribe & Subtitle Pipeline
 - Transcribes audio via Deepgram Official API (Nova-3) or OpenRouter fallback.
@@ -112,7 +119,7 @@ def verify_deepgram_connection(api_key: str) -> bool:
     """Verify Deepgram API key."""
     print("[1/5] Checking Deepgram API...")
     if not api_key:
-        print(f"  [x] Missing DEEPGRAM_API_KEY in {os.path.join(SCRIPT_DIR, '.env')}")
+        print("  [x] Missing DEEPGRAM_API_KEY. Set it in ~/.podcast-subtitle/.env, ./.env, or shell env.")
         return False
 
     try:
@@ -150,7 +157,7 @@ def verify_api_connection(api_key: str) -> bool:
     """Verify OpenRouter API key."""
     print("[1/5] Checking OpenRouter API...")
     if not api_key:
-        print(f"  [x] Missing OPENROUTER_API_KEY in {os.path.join(SCRIPT_DIR, '.env')}")
+        print("  [x] Missing OPENROUTER_API_KEY. Set it in ~/.podcast-subtitle/.env, ./.env, or shell env.")
         return False
 
     try:
@@ -1449,10 +1456,9 @@ def build_protected_phrases(glossary_terms: list) -> list:
 def main():
     print_banner()
 
-    env_path = os.path.join(SCRIPT_DIR, ".env")
-    env = pps.load_env(env_path)
-    openrouter_api_key = env.get("OPENROUTER_API_KEY", "").strip().strip('"').strip("'")
-    deepgram_api_key = env.get("DEEPGRAM_API_KEY", "").strip().strip('"').strip("'")
+    env, _ = pps.resolve_env(SCRIPT_DIR)
+    openrouter_api_key = env.get("OPENROUTER_API_KEY", "")
+    deepgram_api_key = env.get("DEEPGRAM_API_KEY", "")
 
     model_info = prompt_model_selection()
     provider = model_info.get("provider", "openrouter")
