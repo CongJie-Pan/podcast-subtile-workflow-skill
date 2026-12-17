@@ -44,22 +44,31 @@ Identify which stage the user is requesting and jump directly to it:
 
 **Goal:** Convert podcast audio into a clean, speaker-pure, readable English SRT (`*_processed.srt`).
 
-### Zero-Clone, Zero-Venv Setup (Recommended)
-Users do **not** need to clone this repo or manually create a `.venv`:
+### Agent Execution Guidance (Important)
+- **If you have local shell access (Claude Code, Codex, Antigravity, etc.):**
+  The scripts are **already installed** in `./scripts/` next to this `SKILL.md`. **Do NOT tell the user to `git clone` the repo again.** Run them directly from this skill's `scripts/` folder using `uv run <skill_dir>/scripts/audio_transcribe_pipeline.py`.
+- **If you are in a web-only chat (Claude.ai web, ChatGPT web, Gemini web):**
+  You cannot access the user's local audio file or call Deepgram directly. Guide the user to run Stage 2/3a/3c locally on their computer (cloning the repo once if they don't have the scripts yet), while you handle Stage 1 (Glossary), Stage 3b (Review Audit), and Stage 4 (Translation) right in chat.
 
-1. **API Keys (create once on your computer):**
-   Create `~/.podcast-subtitle/.env` (or a `.env` file in your current episode working folder) containing:
-   ```env
-   DEEPGRAM_API_KEY=your_deepgram_api_key_here
-   OPENROUTER_API_KEY=sk-or-v1-your_openrouter_api_key_here
-   ```
-   *(Scripts automatically resolve keys in order: shell env vars → `ENV_FILE` → `./.env` → `~/.podcast-subtitle/.env` → `scripts/.env`. If the user has `.env` in another path, pass `ENV_FILE=/path/to/.env` when running.)*
+### Zero-Venv Setup & API Keys (User-Friendly)
+1. **API Keys (`.env` file):**
+   Do **not** just tell non-technical users `~/.podcast-subtitle/.env` without explaining the real path. Offer the simplest option first:
+   - **Option A (Simplest):** Put a `.env` file directly in the same folder as your podcast audio files (or run the script from that folder).
+   - **Option B (Global, set once):** Create `.env` at:
+     - **Windows:** `C:\Users\<YourUsername>\.podcast-subtitle\.env`
+     - **macOS / Linux:** `/Users/<YourUsername>/.podcast-subtitle/.env`
+   - Contents of `.env`:
+     ```env
+     DEEPGRAM_API_KEY=your_deepgram_api_key_here
+     OPENROUTER_API_KEY=sk-or-v1-your_openrouter_api_key_here
+     ```
+   - *(Scripts check in order: shell env vars → `ENV_FILE` → `./.env` → `~/.podcast-subtitle/.env` → `scripts/.env`.)*
 2. **Run directly with `uv run` (auto-managed environment via PEP 723):**
-   Both scripts embed PEP 723 inline dependencies (`requests`, `rapidfuzz`, Python >= 3.10), so `uv run` automatically provisions and caches an isolated environment on the fly—no `uv venv` or `pip install` needed:
+   Both scripts embed PEP 723 inline dependencies (`requests`, `rapidfuzz`, Python >= 3.10), so `uv run` automatically provisions and caches an isolated environment—no `uv venv` or `pip install` needed:
    ```powershell
-   uv run ./scripts/audio_transcribe_pipeline.py
+   uv run <skill_dir>/scripts/audio_transcribe_pipeline.py
    ```
-   *(Alternative: if using a manually created `.venv`, install [scripts/requirements.txt](./scripts/requirements.txt) and run `python ./scripts/audio_transcribe_pipeline.py`.)*
+   *(If `uv` or `ffmpeg` is missing: Windows `winget install astral-sh.uv Gyan.FFmpeg`, macOS `brew install uv ffmpeg`.)*
 3. Choose `[1] Deepgram Nova-3 (Official API)` (pre-recorded `/v1/listen`, up to 2 GB single-file upload without chunking, `diarize=true`, `smart_format=true`, `punctuate=true`, and automatic `keyterm` boosting from `EPxx_GLOSSARY.json`).
    - Files > 30 MB are automatically compressed via `ffmpeg` to a single 32k / 16kHz mono MP3 for faster upload.
 4. The pipeline automatically enforces the **40/60/80 & Readability Spec**:
