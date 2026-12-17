@@ -6,6 +6,18 @@ Designed to follow the open **Agent Skills** (`SKILL.md`) format so teammates us
 
 ---
 
+## 🤖 Using This Skill Across AI Platforms
+
+| Platform | How to Install / Use |
+| :--- | :--- |
+| **Claude.ai (Skills)** | Zip this repository folder and upload it in **Settings → Capabilities → Skills**. |
+| **Claude Code** | Clone or copy into `.claude/skills/podcast-subtitle-workflow/` (project) or `~/.claude/skills/podcast-subtitle-workflow/` (global). |
+| **OpenAI Codex / Antigravity** | Clone or copy into `.agents/skills/podcast-subtitle-workflow/` in your workspace (auto-discovered). |
+| **ChatGPT (Projects / Custom GPT)** | Paste `SKILL.md` into **Instructions**, and upload `references/term_review_rules.md`, `references/translation_guide.md`, and `examples/glossary_example.json` to **Knowledge**. |
+| **Gemini Gems** | Create a Gem, paste `SKILL.md` into instructions, and attach the files in `references/` and `examples/`. |
+
+---
+
 ## ✨ Workflow Overview
 
 ```mermaid
@@ -39,18 +51,6 @@ podcast-subtitle-workflow/
 └── examples/
     └── glossary_example.json        # Standard EPxx_GLOSSARY.json schema example
 ```
-
----
-
-## 🤖 Using This Skill Across AI Platforms
-
-| Platform | How to Install / Use |
-| :--- | :--- |
-| **Claude.ai (Skills)** | Zip this repository folder and upload it in **Settings → Capabilities → Skills**. |
-| **Claude Code** | Clone or copy into `.claude/skills/podcast-subtitle-workflow/` (project) or `~/.claude/skills/podcast-subtitle-workflow/` (global). |
-| **OpenAI Codex / Antigravity** | Clone or copy into `.agents/skills/podcast-subtitle-workflow/` in your workspace (auto-discovered). |
-| **ChatGPT (Projects / Custom GPT)** | Paste `SKILL.md` into **Instructions**, and upload `references/term_review_rules.md`, `references/translation_guide.md`, and `examples/glossary_example.json` to **Knowledge**. |
-| **Gemini Gems** | Create a Gem, paste `SKILL.md` into instructions, and attach the files in `references/` and `examples/`. |
 
 ---
 
