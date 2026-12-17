@@ -4,7 +4,7 @@ description: >-
   End-to-end English tech podcast subtitle production workflow: generate
   web-verified episode glossaries (EPxx_GLOSSARY.json), transcribe and format
   SRT subtitles via Deepgram Nova-3 (40/60/80 rules, speaker diarization,
-  CPS <= 17.0), perform strict two-stage AI terminology review on
+  CPS at most 17.0), perform strict two-stage AI terminology review on
   *_term_review.json, and localize final subtitles into Taiwan Traditional
   Chinese (zh-TW) and Mainland Simplified Chinese (zh-CN). Use when the user
   asks to build a podcast glossary, transcribe/post-process podcast audio,
