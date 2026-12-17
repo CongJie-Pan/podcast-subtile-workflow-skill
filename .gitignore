@@ -1,0 +1,29 @@
+# Secrets & local environment
+.env
+**/.env
+.venv/
+**/.venv/
+
+# Python artifacts
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local media & subtitle working files
+*.mp3
+*.wav
+*.m4a
+*.flac
+*.ogg
+*.aac
+*.webm
+*.mp4
+*.srt
+*_term_review.json
+*_term_review.md
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/

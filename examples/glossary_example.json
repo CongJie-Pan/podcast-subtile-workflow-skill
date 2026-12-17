@@ -1,0 +1,34 @@
+{
+  "persons": [
+    "Jaime Teevan",
+    "Christopher Manning",
+    "Hamed Nilforoshan",
+    "Yijia Shao",
+    "Shannon Shen",
+    "Michael Ryan"
+  ],
+  "projects": [
+    "The Augmented Mind Podcast",
+    "HiringCafe",
+    "New Future of Work",
+    "Artificial Hivemind",
+    "Verbalized Sampling"
+  ],
+  "concepts": [
+    "human-AI collaboration",
+    "human-centered AI",
+    "workslop",
+    "post-training",
+    "tool calling",
+    "in distribution",
+    "out of distribution",
+    "AI for math"
+  ],
+  "orgs": [
+    "Microsoft Research",
+    "Stanford HAI",
+    "Stanford University",
+    "MIT",
+    "Anthropic"
+  ]
+}

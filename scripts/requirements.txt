@@ -1,0 +1,9 @@
+# Dependencies for audio_transcribe_pipeline.py and post_processing_srt.py
+# Python >= 3.10 required (uses PEP 604 union types `str | None`)
+#
+# Usage with uv (inside code_setupGuide_and_glossary/):
+#   uv venv .venv
+#   uv pip install -r requirements.txt
+
+requests>=2.31.0
+rapidfuzz>=3.0.0
